@@ -1,0 +1,7 @@
+Copyright (c) 2026 Hugo Ramos.
+
+This software is subject to the provisions of the Zope Public License,
+Version 2.1 (ZPL), in LICENSE.txt.
+
+Parts are written after reference code by others; their notices, including
+the full MIT notice of the BIP-173 reference code, are in THIRD_PARTY_NOTICES.txt.

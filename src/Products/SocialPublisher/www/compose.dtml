@@ -1,0 +1,354 @@
+<dtml-var manage_page_header>
+<dtml-var manage_tabs>
+
+<main class="container-fluid">
+	<dtml-comment>Dry run banner: always visible while nothing is posted.</dtml-comment>
+	<dtml-if is_dry_run>
+		<div class="alert alert-warning">
+			<strong>Dry run:</strong> nothing will be posted. Everything is checked and prepared, and the result
+			appears in the Log as "dry-run". Switch dry run off in the Properties tab to post.
+		</div>
+	</dtml-if>
+	<dtml-if message>
+		<div class="alert alert-success"><dtml-var message html_quote></div>
+	</dtml-if>
+	<dtml-if error>
+		<div class="alert alert-danger"><dtml-var error html_quote></div>
+	</dtml-if>
+	<dtml-comment>A draft restored when the tab opens is announced, so no old text, link or file is posted unnoticed.</dtml-comment>
+	<dtml-if draft_notice>
+		<div class="alert alert-info"><dtml-var draft_notice html_quote></div>
+	</dtml-if>
+	<dtml-if account_choices>
+		<form action="manage_composeAction" method="post" enctype="multipart/form-data">
+			<input type="hidden" name="_authenticator" value="<dtml-var csrf_token html_quote>">
+			<input type="hidden" name="draft_gen" value="<dtml-var draft_gen html_quote>">
+			<fieldset class="form-group">
+				<legend class="form-label">Accounts</legend>
+				<div class="form-check mb-1">
+					<input class="form-check-input" type="checkbox" id="acc-all">
+					<label class="form-check-label font-weight-bold" for="acc-all">All accounts</label>
+				</div>
+				<dtml-in account_choices mapping>
+					<div class="form-check">
+						<input class="form-check-input" type="checkbox" name="accounts:list" id="acc-<dtml-var sequence-index>"
+							value="<dtml-var choice_id html_quote>"<dtml-if choice_checked> checked</dtml-if>>
+						<label class="form-check-label" for="acc-<dtml-var sequence-index>">
+							<dtml-var choice_title html_quote> (<dtml-var choice_platform html_quote>: <dtml-var choice_id html_quote>)
+							<dtml-if choice_limit>
+								<span class="small text-muted ml-1"><dtml-var choice_limit html_quote></span>
+							</dtml-if>
+							<dtml-if choice_balance>
+								<span class="small <dtml-if choice_balance_ok>text-success<dtml-else>text-danger</dtml-if>">
+									<dtml-var choice_balance html_quote>
+								</span>
+							</dtml-if>
+						</label>
+					</div>
+				</dtml-in>
+			</fieldset>
+			<dtml-comment>"All accounts" ticks or unticks every account; it shows ticked, partly ticked or empty.</dtml-comment>
+			<script>
+				{
+					const all = document.getElementById("acc-all");
+					const boxes = [...document.querySelectorAll('input[name="accounts:list"]')];
+					const show = () => {
+						const ticked = boxes.filter((box) => box.checked).length;
+						all.checked = ticked === boxes.length;
+						all.indeterminate = ticked > 0 && ticked < boxes.length;
+					};
+					all.addEventListener("change", () => {
+						for (const box of boxes) {
+							box.checked = all.checked;
+						}
+					});
+					for (const box of boxes) {
+						box.addEventListener("change", show);
+					}
+					show();
+				}
+			</script>
+			<div class="form-group">
+				<label for="text" class="form-label">Text</label>
+				<textarea id="text" name="text" class="form-control" rows="6" aria-describedby="text-count"><dtml-var text html_quote></textarea>
+				<small id="text-count" class="form-text" aria-live="polite"></small>
+			</div>
+			<div class="form-group">
+				<label for="link" class="form-label">Link (optional)</label>
+				<input id="link" name="link" class="form-control" type="url" value="<dtml-var link html_quote>">
+				<dtml-comment>Facebook personal profiles cannot be posted to by any app: Facebook's share dialog gets the link, the text is copied for pasting.</dtml-comment>
+				<div class="mt-2">
+					<button type="button" id="share-facebook" class="btn btn-sm btn-outline-secondary">Share on Facebook (your profile)</button>
+					<small id="share-facebook-note" class="form-text text-muted ms-2">Opens Facebook's share dialog with the link; copies the text so you can paste it there.</small>
+				</div>
+				<script>
+					(function () {
+						var button = document.getElementById("share-facebook");
+						var note = document.getElementById("share-facebook-note");
+						button.addEventListener("click", function () {
+							var link = document.getElementById("link").value.trim();
+							var text = document.getElementById("text").value;
+							if (!/^https?:\/\//.test(link)) {
+								note.textContent = "Enter a link (https://…) first: Facebook's share dialog shares a link.";
+								return;
+							}
+							window.open("https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(link), "_blank", "noopener,noreferrer");
+							if (!text.trim()) {
+								note.textContent = "Share dialog opened.";
+							} else if (navigator.clipboard && window.isSecureContext) {
+								navigator.clipboard.writeText(text).then(function () {
+									note.textContent = "Share dialog opened; the text is copied: paste it there (Ctrl+V / Cmd+V).";
+								}, function () {
+									note.textContent = "Share dialog opened; copy the text yourself (the browser refused to copy it).";
+								});
+							} else {
+								note.textContent = "Share dialog opened; copy the text yourself (browsers copy only on https pages).";
+							}
+						});
+					})();
+				</script>
+			</div>
+			<dtml-comment>Media: web addresses, uploaded files, alt texts (one line per file, addresses first).</dtml-comment>
+			<div class="form-group">
+				<label for="media_urls" class="form-label">Images or video by web address (optional)</label>
+				<textarea id="media_urls" name="media_urls" class="form-control" rows="2"
+					placeholder="https://example.org/images/photo.jpg"><dtml-var media_urls html_quote></textarea>
+				<small class="form-text text-muted">One https:// address per line, e.g. an Image or File of your site.</small>
+			</div>
+			<div class="form-group">
+				<label for="media_files" class="form-label">Or upload images or a video (optional)</label>
+				<input id="media_files" name="media_files:list" class="form-control-file" type="file" multiple
+					accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/quicktime,video/webm">
+				<small class="form-text text-muted">
+					Up to <dtml-var media_max_mb html_quote> MB per file. Nostr needs a media server (Blossom) in the account
+					for uploaded files. Chosen files are attached to your draft when you click Check, Post now or Queue.
+				</small>
+				<dtml-if draft_files>
+					<p class="small mb-1 mt-2">Attached to your draft (after the addresses, in this order):</p>
+					<ul class="list-unstyled small mb-0">
+						<dtml-in draft_files mapping>
+							<li>
+								<dtml-var df_name html_quote>
+								<span class="text-muted">(<dtml-var df_type html_quote>, <dtml-var df_size html_quote>)</span>
+								<label class="ml-2"><input type="checkbox" name="remove_files:list" value="<dtml-var df_key html_quote>"> remove</label>
+							</li>
+						</dtml-in>
+					</ul>
+				</dtml-if>
+			</div>
+			<div class="form-group">
+				<label for="media_alt" class="form-label">Image descriptions (alt text, optional)</label>
+				<textarea id="media_alt" name="media_alt" class="form-control" rows="2"><dtml-var media_alt html_quote></textarea>
+				<small class="form-text text-muted">One line per image, in order: addresses first, then uploaded files.</small>
+			</div>
+			<div class="form-group">
+				<label for="when" class="form-label">Queue at (UTC, optional)</label>
+				<input id="when" name="when" class="form-control" value="<dtml-var when html_quote>"
+					placeholder="yyyy/mm/dd hh:mm" pattern="\d{4}/\d{2}/\d{2}( \d{1,2}:\d{2})?"
+					title="yyyy/mm/dd or yyyy/mm/dd hh:mm, in UTC" autocomplete="off">
+				<small class="form-text text-muted">yyyy/mm/dd hh:mm in UTC (e.g. 2026/12/24 09:30); empty: send at once.</small>
+				<dtml-if queue_note>
+					<small class="form-text text-muted"><dtml-var queue_note html_quote></small>
+				</dtml-if>
+			</div>
+			<div class="zmi-controls">
+				<button class="btn btn-secondary" type="submit" name="do" value="check">Check</button>
+				<button class="btn btn-primary" type="submit" name="do" value="post">Post now</button>
+				<button class="btn btn-secondary" type="submit" name="do" value="queue">Queue</button>
+				<button class="btn btn-link" type="submit" form="discard-draft">Discard draft</button>
+				<small id="draft-status" class="text-muted ml-2" aria-live="polite"><dtml-if draft_saved>Draft saved <dtml-var draft_saved html_quote></dtml-if></small>
+			</div>
+			<dtml-comment>
+				Draft autosave: two seconds after the last change, the text fields and ticked accounts are saved on the server
+				for this user (manage_saveDraft), so the draft follows the user to other computers and tabs.
+			</dtml-comment>
+			<script>
+				{
+					const form = document.getElementById("text").form;
+					const status = document.getElementById("draft-status");
+					let timer = null;
+					const save = async () => {
+						const body = new FormData();
+						for (const name of ["_authenticator", "draft_gen", "text", "link", "when", "media_urls", "media_alt"]) {
+							body.append(name, form.elements[name].value);
+						}
+						for (const box of form.querySelectorAll('input[name="accounts:list"]:checked')) {
+							body.append("accounts:list", box.value);
+						}
+						const response = await fetch("manage_saveDraft", {method: "POST", body, credentials: "same-origin"}).catch(() => null);
+						const data = response && response.ok ? await response.json().catch(() => null) : null;
+						if (data && data.stale) {
+							status.textContent = "Not saved: this draft was already posted or discarded (reload the tab to start a new one)";
+						} else {
+							status.textContent = data && data.saved ? `Draft saved ${data.saved}` : "Draft not saved: check the connection";
+						}
+					};
+					const later = () => {
+						clearTimeout(timer);
+						status.textContent = "Saving draft…";
+						timer = setTimeout(save, 2000);
+					};
+					form.addEventListener("input", (event) => {
+						if (event.target.type !== "file") {
+							later();
+						}
+					});
+					form.addEventListener("change", (event) => {
+						if (event.target.type === "checkbox" && event.target.name !== "remove_files:list") {
+							later();
+						}
+					});
+				}
+			</script>
+			<dtml-comment>
+				Character counter under Text: asks manage_countText, which runs each ticked account's own length check
+				(platform.check with the account's own limit, e.g. X Premium), so every platform, also one added later,
+				counts by its own rules. Only ticked accounts count; the smallest room left among them is shown.
+			</dtml-comment>
+			<script>
+				{
+					const form = document.getElementById("text").form;
+					const output = document.getElementById("text-count");
+					const boxes = [...document.querySelectorAll('input[name="accounts:list"]')];
+					let timer = null;
+					let asked = 0;
+					const show = async () => {
+						const number = ++asked;
+						const body = new FormData();
+						body.append("_authenticator", form.elements._authenticator.value);
+						body.append("text", form.elements.text.value);
+						body.append("link", form.elements.link.value);
+						for (const box of boxes.filter((box) => box.checked)) {
+							body.append("accounts:list", box.value);
+						}
+						const response = await fetch("manage_countText", {method: "POST", body, credentials: "same-origin"}).catch(() => null);
+						const data = response && response.ok ? await response.json().catch(() => null) : null;
+						if (number !== asked) {
+							return;
+						}
+						if (!data) {
+							output.textContent = "";
+							return;
+						}
+						if (!data.chosen) {
+							output.textContent = `${data.length} characters: tick the accounts to post to for their limit`;
+							output.className = "form-text text-muted";
+							return;
+						}
+						if (!data.tightest) {
+							output.textContent = `${data.length} characters (no limit for the chosen accounts)`;
+							output.className = "form-text text-muted";
+							return;
+						}
+						const t = data.tightest;
+						output.textContent = `${t.used} of ${t.max.toLocaleString("en")} characters, ${t.left.toLocaleString("en")} left (${t.platform}, the smallest limit among the chosen accounts)`;
+						output.className = t.left < 0 ? "form-text text-danger font-weight-bold" : "form-text text-muted";
+					};
+					const later = () => {
+						clearTimeout(timer);
+						timer = setTimeout(show, 250);
+					};
+					form.elements.text.addEventListener("input", later);
+					form.elements.link.addEventListener("input", later);
+					for (const box of boxes) {
+						box.addEventListener("change", later);
+					}
+					document.getElementById("acc-all")?.addEventListener("change", later);
+					show();
+				}
+			</script>
+		</form>
+		<form id="discard-draft" action="manage_discardDraft" method="post">
+			<input type="hidden" name="_authenticator" value="<dtml-var csrf_token html_quote>">
+		</form>
+	<dtml-else>
+		<p>No enabled accounts yet. Add one in the <a href="manage_accounts">Accounts</a> tab.</p>
+	</dtml-if>
+	<dtml-if checks>
+		<h3>Check</h3>
+		<table class="table table-sm">
+			<thead>
+				<tr>
+					<th>Account</th>
+					<th>OK</th>
+					<th>Length</th>
+					<th>Notes</th>
+				</tr>
+			</thead>
+			<tbody>
+				<dtml-in checks mapping>
+					<tr>
+						<td><dtml-var check_account html_quote></td>
+						<td><dtml-if check_ok>yes<dtml-else><strong>no</strong></dtml-if></td>
+						<td><dtml-var check_length html_quote><dtml-if check_max> / <dtml-var check_max html_quote></dtml-if></td>
+						<td><dtml-var check_warnings html_quote></td>
+					</tr>
+				</dtml-in>
+			</tbody>
+		</table>
+	</dtml-if>
+	<dtml-if results>
+		<h3>Result</h3>
+		<table class="table table-sm">
+			<thead>
+				<tr>
+					<th>Account</th>
+					<th>Status</th>
+					<th>Post</th>
+					<th>Details</th>
+				</tr>
+			</thead>
+			<tbody>
+				<dtml-in results mapping>
+					<tr>
+						<td><dtml-var r_account html_quote> (<dtml-var r_platform html_quote>)</td>
+						<td><dtml-var r_status html_quote><dtml-if r_cost>, about <dtml-var r_cost html_quote> USD</dtml-if></td>
+						<td>
+							<dtml-if r_url>
+								<a href="<dtml-var r_url html_quote>" rel="noopener noreferrer" target="_blank">open</a>
+							<dtml-else>
+								<dtml-var r_remote_id html_quote>
+							</dtml-if>
+						</td>
+						<td>
+							<dtml-if r_error><div class="text-danger"><dtml-var r_error html_quote></div></dtml-if>
+							<dtml-if r_payload><details><summary>Prepared payload</summary><pre><dtml-var r_payload html_quote></pre></details></dtml-if>
+							<dtml-if r_relays>
+								<div class="small"><dtml-var r_relay_summary html_quote></div>
+								<ul class="list-unstyled small mb-0">
+									<dtml-in r_relays mapping>
+										<li>
+											<dtml-if rl_ok>
+												<span class="text-success" aria-hidden="true">✓</span>
+												<span class="sr-only">accepted:</span>
+											<dtml-else>
+												<span class="text-danger" aria-hidden="true">✗</span>
+												<span class="sr-only">not accepted:</span>
+											</dtml-if>
+											<dtml-var rl_url html_quote>
+											<dtml-if rl_message>
+												<span class="text-muted">(<dtml-var rl_message html_quote>)</span>
+											</dtml-if>
+											<dtml-if rl_permanent>
+												<span class="text-muted">refused, not retried</span>
+											</dtml-if>
+										</li>
+									</dtml-in>
+								</ul>
+							</dtml-if>
+							<dtml-if r_detail_items>
+								<ul class="list-unstyled small mb-0">
+									<dtml-in r_detail_items mapping>
+										<li><dtml-var d_label html_quote>: <dtml-var d_value html_quote></li>
+									</dtml-in>
+								</ul>
+							</dtml-if>
+						</td>
+					</tr>
+				</dtml-in>
+			</tbody>
+		</table>
+	</dtml-if>
+</main>
+
+<dtml-var manage_page_footer>

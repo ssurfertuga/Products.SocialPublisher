@@ -1,0 +1,156 @@
+<dtml-var manage_page_header>
+<dtml-var manage_tabs>
+
+<main class="container-fluid">
+	<dtml-if message>
+		<div class="alert alert-success"><dtml-var message html_quote></div>
+	</dtml-if>
+	<dtml-if error>
+		<div class="alert alert-danger"><dtml-var error html_quote></div>
+	</dtml-if>
+	<dtml-if entries>
+		<dtml-in entries mapping>
+			<div class="card mb-3">
+				<div class="card-body">
+					<h3 class="card-title h5 mt-0">
+						Entry <dtml-var e_id html_quote>: <dtml-var e_status html_quote>
+						<small class="text-muted">
+							<dtml-var e_created html_quote> by <dtml-var e_user html_quote>
+							<dtml-if e_when>, for <dtml-var e_when html_quote></dtml-if>
+						</small>
+					</h3>
+					<pre class="mb-2"><dtml-var e_text html_quote></pre>
+					<dtml-if e_link>
+						<p class="mb-2">
+							Link: <dtml-var e_link html_quote>
+							<dtml-comment>Facebook's share dialog: only the link can be filled in, the person adds the text. url_quote_plus alone: its output holds only letters, digits, % and +, and html_quote would run first and break the address.</dtml-comment>
+							<a class="btn btn-sm btn-outline-secondary ms-2" rel="noopener noreferrer" target="_blank"
+								title="Opens Facebook's share dialog with this link; paste or type the text there"
+								href="https://www.facebook.com/sharer/sharer.php?u=<dtml-var e_link url_quote_plus>">Share on Facebook</a>
+						</p>
+					</dtml-if>
+					<dtml-if e_media>
+						<ul class="small mb-2">
+							<dtml-in e_media mapping>
+								<li>
+									<dtml-if md_url>
+										<a href="<dtml-var md_url html_quote>" rel="noopener noreferrer" target="_blank"><dtml-var md_name html_quote></a>
+									<dtml-else>
+										<dtml-var md_name html_quote>
+									</dtml-if>
+									<span class="text-muted">(<dtml-var md_type html_quote><dtml-if md_size>, <dtml-var md_size html_quote></dtml-if>)</span>
+									<dtml-if md_alt>
+										<br>
+										<span class="text-muted">Alt: <dtml-var md_alt html_quote></span>
+									</dtml-if>
+								</li>
+							</dtml-in>
+						</ul>
+					</dtml-if>
+					<table class="table table-sm mb-2">
+						<thead>
+							<tr>
+								<th>Account</th>
+								<th>Status</th>
+								<th>Post</th>
+								<th>Details</th>
+								<th></th>
+							</tr>
+						</thead>
+						<tbody>
+							<dtml-in e_results mapping>
+								<tr>
+									<td><dtml-var r_account html_quote> (<dtml-var r_platform html_quote>)</td>
+									<td>
+										<dtml-var r_status html_quote>
+										<dtml-if r_cost><br>about <dtml-var r_cost html_quote> USD</dtml-if>
+										<dtml-if r_next_try><br>next try <dtml-var r_next_try html_quote></dtml-if>
+									</td>
+									<td>
+										<dtml-if r_url>
+											<a href="<dtml-var r_url html_quote>" rel="noopener noreferrer" target="_blank">open</a>
+										<dtml-else>
+											<dtml-var r_remote_id html_quote>
+										</dtml-if>
+									</td>
+									<td>
+										<dtml-if r_error><div class="text-danger"><dtml-var r_error html_quote></div></dtml-if>
+										<dtml-if r_payload><details><summary>Prepared payload</summary><pre><dtml-var r_payload html_quote></pre></details></dtml-if>
+										<dtml-if r_relays>
+											<div class="small"><dtml-var r_relay_summary html_quote></div>
+											<ul class="list-unstyled small mb-0">
+												<dtml-in r_relays mapping>
+													<li>
+														<dtml-if rl_ok>
+															<span class="text-success" aria-hidden="true">✓</span>
+															<span class="sr-only">accepted:</span>
+														<dtml-else>
+															<span class="text-danger" aria-hidden="true">✗</span>
+															<span class="sr-only">not accepted:</span>
+														</dtml-if>
+														<dtml-var rl_url html_quote>
+														<dtml-if rl_message>
+															<span class="text-muted">(<dtml-var rl_message html_quote>)</span>
+														</dtml-if>
+														<dtml-if rl_permanent>
+															<span class="text-muted">refused, not retried</span>
+														</dtml-if>
+													</li>
+												</dtml-in>
+											</ul>
+										</dtml-if>
+										<dtml-if r_detail_items>
+											<ul class="list-unstyled small mb-0">
+												<dtml-in r_detail_items mapping>
+													<li><dtml-var d_label html_quote>: <dtml-var d_value html_quote></li>
+												</dtml-in>
+											</ul>
+										</dtml-if>
+									</td>
+									<td>
+										<dtml-if "r_status in ('failed', 'unknown')">
+											<form class="d-inline" action="manage_logAction" method="post">
+												<input type="hidden" name="_authenticator" value="<dtml-var csrf_token html_quote>">
+												<input type="hidden" name="entry_id" value="<dtml-var r_entry html_quote>">
+												<input type="hidden" name="account" value="<dtml-var r_account html_quote>">
+												<button class="btn btn-secondary btn-sm" type="submit" name="do" value="retry">Retry</button>
+											</form>
+										</dtml-if>
+										<dtml-if "r_status == 'unknown'">
+											<form class="d-inline" action="manage_logAction" method="post">
+												<input type="hidden" name="_authenticator" value="<dtml-var csrf_token html_quote>">
+												<input type="hidden" name="entry_id" value="<dtml-var r_entry html_quote>">
+												<input type="hidden" name="account" value="<dtml-var r_account html_quote>">
+												<input class="form-control form-control-sm d-inline w-auto" name="remote_id" placeholder="post id (optional)">
+												<button class="btn btn-secondary btn-sm" type="submit" name="do" value="markdone">It was posted</button>
+											</form>
+										</dtml-if>
+									</td>
+								</tr>
+							</dtml-in>
+						</tbody>
+					</table>
+					<dtml-if e_cancellable>
+						<form class="d-inline" action="manage_logAction" method="post">
+							<input type="hidden" name="_authenticator" value="<dtml-var csrf_token html_quote>">
+							<input type="hidden" name="entry_id" value="<dtml-var e_id html_quote>">
+							<button class="btn btn-outline-danger btn-sm" type="submit" name="do" value="cancel">Cancel queued</button>
+						</form>
+					</dtml-if>
+					<dtml-if "can_delete and e_deletable">
+						<form class="d-inline" action="manage_deleteEntry" method="post">
+							<input type="hidden" name="_authenticator" value="<dtml-var csrf_token html_quote>">
+							<input type="hidden" name="entry_id" value="<dtml-var e_id html_quote>">
+							<label class="small ml-2"><input type="checkbox" name="confirm" value="1"> confirm</label>
+							<input class="btn btn-outline-danger btn-sm" type="submit" value="Delete entry">
+						</form>
+					</dtml-if>
+				</div>
+			</div>
+		</dtml-in>
+	<dtml-else>
+		<p>Nothing posted yet.</p>
+	</dtml-if>
+</main>
+
+<dtml-var manage_page_footer>

@@ -1,0 +1,152 @@
+<dtml-var manage_page_header>
+<dtml-var manage_tabs>
+
+<main class="container-fluid">
+	<dtml-comment>Balances at the platforms, asked when the page opens; sends stop below min_balance_usd.</dtml-comment>
+	<dtml-if balance_rows>
+		<div class="row mb-3">
+			<dtml-in balance_rows mapping>
+				<div class="col-md-4">
+					<div class="card <dtml-if b_allowed>border-success<dtml-else>border-danger</dtml-if>">
+						<div class="card-body">
+							<h3 class="card-title h5 mt-0">
+								Balance at <dtml-var b_platform html_quote>
+								<small class="text-muted d-block"><dtml-var b_account html_quote></small>
+							</h3>
+							<dtml-if b_total>
+								<p class="h3 mt-0 mb-2"><dtml-var b_total html_quote> <dtml-var b_currency html_quote></p>
+								<ul class="list-unstyled small mb-2">
+									<dtml-in b_parts mapping>
+										<li><dtml-var bp_label html_quote>: <dtml-var bp_amount html_quote></li>
+									</dtml-in>
+									<dtml-in b_grants mapping>
+										<li class="text-muted">
+											Free grant <dtml-var bg_amount html_quote>
+											<dtml-if bg_expires>, expires <dtml-var bg_expires html_quote></dtml-if>
+										</li>
+									</dtml-in>
+								</ul>
+							</dtml-if>
+							<dtml-if b_error>
+								<p class="text-danger small mb-2">Balance not available: <dtml-var b_error html_quote></p>
+							</dtml-if>
+							<dtml-if b_allowed>
+								<p class="text-success small mb-0">Posting allowed (minimum <dtml-var min_balance html_quote> USD).</p>
+							<dtml-else>
+								<p class="text-danger small mb-0">
+									Posting stopped: below the minimum of <dtml-var min_balance html_quote> USD
+									(property min_balance_usd) or the balance could not be read.
+								</p>
+							</dtml-if>
+						</div>
+					</div>
+				</div>
+			</dtml-in>
+		</div>
+	</dtml-if>
+	<p class="small text-muted">
+		Every send on a paid platform, with its estimated cost from the account's prices (the platforms do not report
+		what they charged). Deleting a Log entry does not remove it from here.
+	</p>
+	<dtml-if ledger_rows>
+		<dtml-comment>Totals first: overall, per account, per month.</dtml-comment>
+		<div class="row">
+			<div class="col-md-4">
+				<div class="card mb-3">
+					<div class="card-body">
+						<h3 class="card-title h5 mt-0">Total spent</h3>
+						<p class="h3 mt-0 mb-1"><dtml-var total html_quote> USD</p>
+						<p class="small text-muted mb-0"><dtml-var total_count html_quote> paid posts</p>
+						<dtml-if unknown_total>
+							<p class="small mb-0">
+								Includes <dtml-var unknown_total html_quote> USD for posts with an unknown result
+								(possibly charged; see the Log).
+							</p>
+						</dtml-if>
+					</div>
+				</div>
+			</div>
+			<div class="col-md-4">
+				<div class="card mb-3">
+					<div class="card-body">
+						<h3 class="card-title h5 mt-0">Per account</h3>
+						<table class="table table-sm mb-0">
+							<tbody>
+								<dtml-in per_account mapping>
+									<tr>
+										<td><dtml-var a_account html_quote> (<dtml-var a_platform html_quote>)</td>
+										<td class="text-right"><dtml-var a_count html_quote> posts</td>
+										<td class="text-right"><dtml-var a_total html_quote> USD</td>
+									</tr>
+								</dtml-in>
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</div>
+			<div class="col-md-4">
+				<div class="card mb-3">
+					<div class="card-body">
+						<h3 class="card-title h5 mt-0">Per month (UTC)</h3>
+						<table class="table table-sm mb-0">
+							<tbody>
+								<dtml-in per_month mapping>
+									<tr>
+										<td><dtml-var m_month html_quote></td>
+										<td class="text-right"><dtml-var m_count html_quote> posts</td>
+										<td class="text-right"><dtml-var m_total html_quote> USD</td>
+									</tr>
+								</dtml-in>
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</div>
+		</div>
+		<h3 class="h5">Paid posts</h3>
+		<table class="table table-sm">
+			<thead>
+				<tr>
+					<th>Date</th>
+					<th>Account</th>
+					<th>Text</th>
+					<th>Post</th>
+					<th class="text-right">Cost (USD)</th>
+				</tr>
+			</thead>
+			<tbody>
+				<dtml-in ledger_rows mapping>
+					<tr>
+						<td class="text-nowrap"><dtml-var l_date html_quote></td>
+						<td><dtml-var l_account html_quote> (<dtml-var l_platform html_quote>)</td>
+						<td>
+							<dtml-var l_text html_quote>
+							<dtml-if l_link>
+								<br>
+								<span class="small text-muted"><dtml-var l_link html_quote></span>
+							</dtml-if>
+						</td>
+						<td>
+							<dtml-if l_url>
+								<a href="<dtml-var l_url html_quote>" rel="noopener noreferrer" target="_blank">open</a>
+							</dtml-if>
+							<dtml-if "l_status == 'unknown'">
+								<span class="text-warning">result unknown</span>
+							</dtml-if>
+						</td>
+						<td class="text-right"><dtml-var l_cost html_quote></td>
+					</tr>
+				</dtml-in>
+			</tbody>
+		</table>
+		<dtml-if ledger_more>
+			<p class="small text-muted">
+				<dtml-var ledger_more html_quote> older paid posts are counted in the totals but not listed here.
+			</p>
+		</dtml-if>
+	<dtml-else>
+		<p>No paid posts yet.</p>
+	</dtml-if>
+</main>
+
+<dtml-var manage_page_footer>

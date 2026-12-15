@@ -1,0 +1,439 @@
+<dtml-var manage_page_header>
+<dtml-var manage_tabs>
+
+<main class="container-fluid">
+	<dtml-if message>
+		<div class="alert alert-success"><dtml-var message html_quote></div>
+	</dtml-if>
+	<dtml-if error>
+		<div class="alert alert-danger"><dtml-var error html_quote></div>
+	</dtml-if>
+	<dtml-comment>Result of "Test connection".</dtml-comment>
+	<dtml-if test_result>
+		<dtml-with test_result mapping>
+			<div class="alert <dtml-if t_ok>alert-success<dtml-else>alert-warning</dtml-if>">
+				<strong><dtml-var t_account html_quote>:</strong> <dtml-var t_message html_quote>
+				<dtml-if t_rows>
+					<ul class="mb-0">
+						<dtml-in t_rows mapping>
+							<li><dtml-var t_relay html_quote>: <dtml-var t_result html_quote></li>
+						</dtml-in>
+					</ul>
+				</dtml-if>
+			</div>
+		</dtml-with>
+	</dtml-if>
+	<dtml-comment>Proposal of an account action: nothing is saved until a button is clicked.</dtml-comment>
+	<dtml-if proposal>
+		<dtml-with proposal mapping>
+			<div class="card mb-3">
+				<div class="card-body">
+					<h3 class="card-title mt-0">Proposal for <dtml-var pr_account html_quote></h3>
+					<p><dtml-var pr_message html_quote></p>
+					<dtml-in pr_fields mapping>
+						<form action="manage_applyProposal" method="post">
+							<input type="hidden" name="_authenticator" value="<dtml-var csrf_token html_quote>">
+							<input type="hidden" name="account_id" value="<dtml-var pr_account html_quote>">
+							<input type="hidden" name="field_id" value="<dtml-var pr_field html_quote>">
+							<div class="row">
+								<div class="col-md-6">
+									<h4><dtml-var pr_label html_quote>: found</h4>
+									<ul>
+										<dtml-in pr_values mapping>
+											<li>
+												<dtml-var pr_value html_quote>
+												<input type="hidden" name="values:list" value="<dtml-var pr_value html_quote>">
+											</li>
+										</dtml-in>
+									</ul>
+								</div>
+								<div class="col-md-6">
+									<h4>Current</h4>
+									<ul>
+										<dtml-in pr_current mapping>
+											<li><dtml-var pr_value html_quote></li>
+										</dtml-in>
+									</ul>
+								</div>
+							</div>
+							<button class="btn btn-primary" type="submit" name="mode" value="replace">Replace</button>
+							<button class="btn btn-secondary" type="submit" name="mode" value="add">Add the missing ones</button>
+							<button class="btn btn-link" type="submit" name="mode" value="cancel">Cancel</button>
+						</form>
+					</dtml-in>
+					<dtml-if pr_info>
+						<p class="mt-3 mb-0">Read-only relays in the list (not used for posting):</p>
+						<ul>
+							<dtml-in pr_info mapping>
+								<li><dtml-var pr_value html_quote></li>
+							</dtml-in>
+						</ul>
+					</dtml-if>
+				</div>
+			</div>
+		</dtml-with>
+	</dtml-if>
+	<dtml-comment>Without a chosen account: the list of accounts (each opens its settings), then "Add account".</dtml-comment>
+	<dtml-unless selected_account>
+		<h3>Accounts</h3>
+		<dtml-if account_rows>
+			<dtml-comment>Ticked accounts can be disabled or enabled together (manage_setAccountsEnabled); the box in the header ticks all.</dtml-comment>
+			<form id="accounts-bulk" action="manage_setAccountsEnabled" method="post">
+				<input type="hidden" name="_authenticator" value="<dtml-var csrf_token html_quote>">
+				<table class="table table-sm table-hover">
+					<thead>
+						<tr>
+							<th scope="col">
+								<input type="checkbox" id="acc-select-all" aria-label="Select all accounts">
+							</th>
+							<th scope="col">Account</th>
+							<th scope="col">Id</th>
+							<th scope="col">Platform</th>
+							<th scope="col">Posts to</th>
+							<th scope="col">Status</th>
+							<th scope="col">Balance</th>
+							<th scope="col">Default</th>
+						</tr>
+					</thead>
+					<tbody>
+						<dtml-in account_rows mapping>
+							<tr>
+								<td>
+									<input class="acc-select" type="checkbox" name="accounts:list" value="<dtml-var account_id html_quote>" aria-label="Select <dtml-var account_title html_quote>">
+								</td>
+								<td>
+									<a href="manage_accounts?account=<dtml-var account_id url_quote>"><dtml-var account_title html_quote></a>
+								</td>
+								<td>
+									<code><dtml-var account_id html_quote></code>
+								</td>
+								<td><dtml-var account_platform_title html_quote></td>
+								<td>
+									<dtml-if account_profile_url>
+										<a href="<dtml-var account_profile_url html_quote>" rel="noopener noreferrer" target="_blank"><dtml-var account_identify html_quote></a>
+									<dtml-elif account_identify>
+										<dtml-var account_identify html_quote>
+									</dtml-if>
+								</td>
+								<td class="<dtml-var account_status_class html_quote>">
+									<dtml-var account_status html_quote>
+									<dtml-if account_problem>
+										<br>
+										<small><dtml-var account_problem html_quote></small>
+									</dtml-if>
+								</td>
+								<td class="<dtml-var account_balance_class html_quote>">
+									<dtml-var account_balance html_quote>
+								</td>
+								<td>
+									<dtml-if account_default>yes<dtml-else>no</dtml-if>
+								</td>
+							</tr>
+						</dtml-in>
+					</tbody>
+				</table>
+				<div class="mb-4">
+					<button class="btn btn-outline-secondary btn-sm" type="submit" name="bulk_action" value="disable">Disable selected</button>
+					<button class="btn btn-outline-secondary btn-sm ml-2" type="submit" name="bulk_action" value="enable">Enable selected</button>
+					<small class="text-muted ml-2">A disabled account keeps its settings and keys but never posts, and its tokens are not refreshed.</small>
+				</div>
+			</form>
+			<script>
+				{
+					const all = document.getElementById("acc-select-all");
+					const boxes = [...document.querySelectorAll("#accounts-bulk .acc-select")];
+					const sync = () => {
+						const ticked = boxes.filter((box) => box.checked).length;
+						all.checked = ticked === boxes.length;
+						all.indeterminate = ticked > 0 && ticked < boxes.length;
+					};
+					all.addEventListener("change", () => {
+						for (const box of boxes) {
+							box.checked = all.checked;
+						}
+					});
+					for (const box of boxes) {
+						box.addEventListener("change", sync);
+					}
+				}
+			</script>
+		<dtml-else>
+			<p>No accounts yet: add one below.</p>
+		</dtml-if>
+	</dtml-unless>
+	<dtml-comment>With a chosen account: its settings card.</dtml-comment>
+	<dtml-if selected_account>
+		<p>
+			<a href="manage_accounts">&larr; All accounts</a>
+		</p>
+	</dtml-if>
+	<dtml-in account_rows mapping>
+		<dtml-if selected_account>
+			<div class="card mb-3">
+				<div class="card-body">
+					<h3 class="card-title mt-0">
+						<dtml-var account_title html_quote>
+						<small class="text-muted">(<dtml-var account_platform_title html_quote>: <dtml-var account_id html_quote>)</small>
+					</h3>
+					<dtml-if "not account_installed">
+						<div class="alert alert-warning">The platform "<dtml-var account_platform html_quote>" is not installed: this account is skipped.</div>
+					</dtml-if>
+					<dtml-if account_problem>
+						<div class="alert alert-warning">Not ready: <dtml-var account_problem html_quote></div>
+					</dtml-if>
+					<dtml-if account_identify>
+						<p><dtml-if account_uses_authorization>Account<dtml-else>Stored key</dtml-if>: <code><dtml-var account_identify html_quote></code>
+							<dtml-if account_profile_url>
+								<a class="ml-2" href="<dtml-var account_profile_url html_quote>" rel="noopener noreferrer" target="_blank">View profile</a>
+							</dtml-if>
+						</p>
+					</dtml-if>
+					<dtml-comment>Balance at the platform (asked when the page opens), as on the Accounting tab.</dtml-comment>
+					<dtml-in balance_rows mapping>
+						<div class="alert <dtml-if b_allowed>alert-success<dtml-else>alert-danger</dtml-if>">
+							<dtml-if b_total>
+								<strong>Balance at <dtml-var b_platform html_quote>: <dtml-var b_total html_quote> <dtml-var b_currency html_quote></strong>
+								<dtml-in b_parts mapping>
+									<span class="small ml-2"><dtml-var bp_label html_quote>: <dtml-var bp_amount html_quote></span>
+								</dtml-in>
+								<dtml-in b_grants mapping>
+									<span class="small ml-2">
+										free grant <dtml-var bg_amount html_quote>
+										<dtml-if bg_expires>, expires <dtml-var bg_expires html_quote></dtml-if>
+									</span>
+								</dtml-in>
+								<br>
+							</dtml-if>
+							<dtml-if b_error>
+								Balance not available: <dtml-var b_error html_quote>
+								<br>
+							</dtml-if>
+							<span class="small">
+								<dtml-if b_allowed>
+									Posting allowed (minimum <dtml-var min_balance html_quote> USD, property min_balance_usd).
+								<dtml-else>
+									Posting stopped: below the minimum of <dtml-var min_balance html_quote> USD (property min_balance_usd) or the balance could not be read.
+								</dtml-if>
+							</span>
+						</div>
+					</dtml-in>
+					<form action="manage_editAccount" method="post" autocomplete="off">
+						<input type="hidden" name="_authenticator" value="<dtml-var csrf_token html_quote>">
+						<input type="hidden" name="account_id" value="<dtml-var account_id html_quote>">
+						<div class="form-group row">
+							<label class="form-label col-sm-3" for="title-<dtml-var sequence-index>">Title</label>
+							<div class="col-sm-9">
+								<input class="form-control" id="title-<dtml-var sequence-index>" name="account_title" value="<dtml-var account_title html_quote>">
+							</div>
+						</div>
+						<div class="form-group row">
+							<div class="col-sm-9 offset-sm-3">
+								<label><input type="checkbox" name="account_enabled" value="1"<dtml-if account_enabled> checked</dtml-if>> enabled</label>
+								<label class="ml-3"><input type="checkbox" name="account_default" value="1"<dtml-if account_default> checked</dtml-if>> used when no account is named</label>
+							</div>
+						</div>
+						<dtml-in account_fields mapping>
+							<div class="form-group row">
+								<label class="form-label col-sm-3" for="<dtml-var account_id html_quote>-<dtml-var field_id html_quote>">
+									<dtml-var field_label html_quote><dtml-if field_required> *</dtml-if>
+								</label>
+								<div class="col-sm-9">
+									<dtml-if field_secret>
+										<input class="form-control" type="password" id="<dtml-var account_id html_quote>-<dtml-var field_id html_quote>"
+											name="f_<dtml-var field_id html_quote>" value="" autocomplete="new-password"
+											placeholder="<dtml-if field_set>set <dtml-var field_hint html_quote> (leave empty to keep)<dtml-else>not set</dtml-if>">
+										<dtml-if field_set>
+											<label class="small"><input type="checkbox" name="clear_<dtml-var field_id html_quote>" value="1"> clear</label>
+											<div class="mt-1">
+												<button class="btn btn-sm btn-outline-secondary sp-reveal" type="button"
+													data-account="<dtml-var account_id html_quote>" data-field="<dtml-var field_id html_quote>"
+													aria-expanded="false" aria-controls="<dtml-var account_id html_quote>-<dtml-var field_id html_quote>-shown">
+													<i class="fas fa-eye" aria-hidden="true"></i>
+													<span>Show stored value</span>
+												</button>
+												<input class="form-control form-control-sm mt-1 d-none" type="text" readonly
+													id="<dtml-var account_id html_quote>-<dtml-var field_id html_quote>-shown"
+													aria-label="Stored <dtml-var field_label html_quote>" autocomplete="off" spellcheck="false">
+											</div>
+										</dtml-if>
+									<dtml-elif "field_type == 'lines'">
+										<textarea class="form-control" rows="4" id="<dtml-var account_id html_quote>-<dtml-var field_id html_quote>"
+											name="f_<dtml-var field_id html_quote>"><dtml-var field_value html_quote></textarea>
+									<dtml-elif "field_type == 'boolean'">
+										<input type="checkbox" id="<dtml-var account_id html_quote>-<dtml-var field_id html_quote>"
+											name="f_<dtml-var field_id html_quote>" value="1"<dtml-if field_value> checked</dtml-if>>
+									<dtml-else>
+										<input class="form-control" id="<dtml-var account_id html_quote>-<dtml-var field_id html_quote>"
+											name="f_<dtml-var field_id html_quote>" value="<dtml-var field_value html_quote>">
+									</dtml-if>
+									<dtml-if field_help>
+										<small class="form-text text-muted"><dtml-var field_help html_quote></small>
+									</dtml-if>
+								</div>
+							</div>
+						</dtml-in>
+						<div class="zmi-controls">
+							<input class="btn btn-primary" type="submit" value="Save">
+						</div>
+					</form>
+					<dtml-comment>Accounts connected in the browser (OAuth 2.0): callback URL, status, Connect, paste, Disconnect.</dtml-comment>
+					<dtml-if account_uses_authorization>
+						<div class="border rounded p-2 mt-3">
+							<p class="mb-1">
+								<strong>Connection:</strong>
+								<dtml-if account_connection>
+									<dtml-var account_connection html_quote>
+								<dtml-else>
+									not connected
+								</dtml-if>
+							</p>
+							<p class="mb-2 small">
+								Callback URL to enter in the app's settings at the platform, exactly as shown (it depends on the
+								address you use for the ZMI):
+								<br>
+								<code><dtml-var account_callback_url html_quote></code>
+							</p>
+							<dtml-comment>A new tab: the platform's page refuses to open inside the ZMI frame, and this tab stays ready for pasting the address.</dtml-comment>
+							<form class="d-inline" action="manage_connectAccount" method="post" target="_blank">
+								<input type="hidden" name="_authenticator" value="<dtml-var csrf_token html_quote>">
+								<input type="hidden" name="account_id" value="<dtml-var account_id html_quote>">
+								<input class="btn btn-primary btn-sm" type="submit" value="<dtml-if account_connection>Connect again<dtml-else>Connect to <dtml-var account_platform_title html_quote></dtml-if>">
+							</form>
+							<dtml-if account_connection>
+								<form class="d-inline" action="manage_disconnectAccount" method="post">
+									<input type="hidden" name="_authenticator" value="<dtml-var csrf_token html_quote>">
+									<input type="hidden" name="account_id" value="<dtml-var account_id html_quote>">
+									<input class="btn btn-outline-secondary btn-sm" type="submit" value="Disconnect">
+								</form>
+							</dtml-if>
+							<details class="mt-2">
+								<summary class="small">The browser did not come back here after authorizing?</summary>
+								<form action="manage_finishConnect" method="post" class="mt-2">
+									<input type="hidden" name="_authenticator" value="<dtml-var csrf_token html_quote>">
+									<label class="small" for="address-<dtml-var sequence-index>">
+										After authorizing, copy the full address from the other tab (it contains <code>code=</code> and
+										<code>state=</code>) and paste it here at once: the code is valid for about 30 seconds.
+									</label>
+									<input class="form-control form-control-sm" id="address-<dtml-var sequence-index>" name="address" autocomplete="off">
+									<input class="btn btn-secondary btn-sm mt-1" type="submit" value="Finish connecting">
+								</form>
+							</details>
+						</div>
+					</dtml-if>
+					<div class="mt-2">
+						<form class="d-inline" action="manage_testAccount" method="post">
+							<input type="hidden" name="_authenticator" value="<dtml-var csrf_token html_quote>">
+							<input type="hidden" name="account_id" value="<dtml-var account_id html_quote>">
+							<input class="btn btn-secondary btn-sm" type="submit" value="Test connection">
+						</form>
+						<dtml-in account_actions mapping>
+							<form class="d-inline" action="manage_accountAction" method="post">
+								<input type="hidden" name="_authenticator" value="<dtml-var csrf_token html_quote>">
+								<input type="hidden" name="account_id" value="<dtml-var account_id html_quote>">
+								<input type="hidden" name="action_id" value="<dtml-var action_id html_quote>">
+								<input class="btn btn-secondary btn-sm" type="submit" value="<dtml-var action_label html_quote>">
+							</form>
+						</dtml-in>
+						<form class="d-inline" action="manage_renameAccount" method="post">
+							<input type="hidden" name="_authenticator" value="<dtml-var csrf_token html_quote>">
+							<input type="hidden" name="account_id" value="<dtml-var account_id html_quote>">
+							<label class="sr-only" for="rename-<dtml-var sequence-index>">New account id</label>
+							<input class="form-control form-control-sm d-inline w-auto ml-3" id="rename-<dtml-var sequence-index>" name="new_id"
+								value="<dtml-var account_id html_quote>" pattern="[a-z0-9][a-z0-9_\-]{0,39}"
+								title="Lowercase letters, digits, _ and -, starting with a letter or digit, at most 40 characters">
+							<input class="btn btn-outline-secondary btn-sm" type="submit" value="Rename id">
+						</form>
+						<form class="d-inline" action="manage_deleteAccount" method="post">
+							<input type="hidden" name="_authenticator" value="<dtml-var csrf_token html_quote>">
+							<input type="hidden" name="account_id" value="<dtml-var account_id html_quote>">
+							<label class="small ml-3"><input type="checkbox" name="confirm" value="1"> confirm</label>
+							<input class="btn btn-outline-danger btn-sm" type="submit" value="Delete account">
+						</form>
+					</div>
+				</div>
+			</div>
+		</dtml-if>
+	</dtml-in>
+	<dtml-comment>Add an account (on the list only).</dtml-comment>
+	<dtml-unless selected_account>
+		<div class="card">
+			<div class="card-body">
+				<h3 class="card-title mt-0">Add account</h3>
+				<form action="manage_addAccount" method="post">
+					<input type="hidden" name="_authenticator" value="<dtml-var csrf_token html_quote>">
+					<div class="form-group row">
+						<label class="form-label col-sm-3" for="new-platform">Platform</label>
+						<div class="col-sm-9">
+							<select class="form-control" id="new-platform" name="platform">
+								<dtml-in platform_choices mapping>
+									<option value="<dtml-var p_id html_quote>"><dtml-var p_title html_quote></option>
+								</dtml-in>
+							</select>
+						</div>
+					</div>
+					<div class="form-group row">
+						<label class="form-label col-sm-3" for="new-id">Account id</label>
+						<div class="col-sm-9">
+							<input class="form-control" id="new-id" name="account_id" placeholder="e.g. company_x: lowercase letters, digits, _ and -, starting with a letter or digit, at most 40 characters" title="Lowercase letters, digits, _ and -, starting with a letter or digit, at most 40 characters" pattern="[a-z0-9][a-z0-9_\-]{0,39}">
+						</div>
+					</div>
+					<div class="form-group row">
+						<label class="form-label col-sm-3" for="new-title">Title</label>
+						<div class="col-sm-9">
+							<input class="form-control" id="new-title" name="account_title">
+						</div>
+					</div>
+					<div class="zmi-controls">
+						<input class="btn btn-primary" type="submit" value="Add account">
+					</div>
+				</form>
+				<dtml-if broken_platforms>
+					<p class="mt-3 mb-0">Platforms that could not be loaded:</p>
+					<ul>
+						<dtml-in broken_platforms mapping>
+							<li><dtml-var b_id html_quote>: <dtml-var b_error html_quote></li>
+						</dtml-in>
+					</ul>
+				</dtml-if>
+			</div>
+		</div>
+	</dtml-unless>
+</main>
+<dtml-comment>Eye buttons: fetch a stored hidden value only when asked (POST with the form token), hide it again on the
+second click. The value is never part of the page itself.</dtml-comment>
+<script>
+	{
+		const token = "<dtml-var csrf_token html_quote>";
+		for (const button of document.querySelectorAll(".sp-reveal")) {
+			const field = document.getElementById(button.getAttribute("aria-controls"));
+			const icon = button.querySelector("i");
+			const label = button.querySelector("span");
+			const hide = () => {
+				field.value = "";
+				field.classList.add("d-none");
+				icon.className = "fas fa-eye";
+				label.textContent = "Show stored value";
+				button.setAttribute("aria-expanded", "false");
+			};
+			button.addEventListener("click", async () => {
+				if (button.getAttribute("aria-expanded") === "true") {
+					hide();
+					return;
+				}
+				const body = new FormData();
+				body.append("_authenticator", token);
+				body.append("account_id", button.dataset.account);
+				body.append("field_id", button.dataset.field);
+				const response = await fetch("manage_revealSecret", {method: "POST", body, credentials: "same-origin", cache: "no-store"});
+				const data = await response.json().catch(() => ({}));
+				field.value = data.value || data.error || "could not be read";
+				field.classList.remove("d-none");
+				icon.className = "fas fa-eye-slash";
+				label.textContent = "Hide";
+				button.setAttribute("aria-expanded", "true");
+			});
+		}
+	}
+</script>
+
+<dtml-var manage_page_footer>

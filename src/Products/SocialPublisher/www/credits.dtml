@@ -1,0 +1,63 @@
+<dtml-var manage_page_header>
+<dtml-var manage_tabs>
+
+<main class="container-fluid">
+	<h3>
+		Social Publisher
+		<dtml-if version>
+			<small class="text-muted"><dtml-var version html_quote></small>
+		</dtml-if>
+	</h3>
+	<dl class="row">
+		<dt class="col-sm-2">Version</dt>
+		<dd class="col-sm-10"><dtml-var version html_quote></dd>
+		<dt class="col-sm-2">Author</dt>
+		<dd class="col-sm-10"><dtml-var author html_quote></dd>
+		<dt class="col-sm-2">Copyright</dt>
+		<dd class="col-sm-10"><dtml-var copyright html_quote></dd>
+		<dt class="col-sm-2">License</dt>
+		<dd class="col-sm-10">
+			<dtml-var license_name html_quote>
+			(<a href="<dtml-var license_url html_quote>" rel="noopener noreferrer" target="_blank"><dtml-var license_spdx html_quote></a>)
+		</dd>
+	</dl>
+	<details class="mb-4">
+		<summary>Full license text</summary>
+		<pre class="mt-2 p-3 border"><dtml-var license_text html_quote></pre>
+	</details>
+	<h4>Credits</h4>
+	<p>This product builds on the work of others:</p>
+	<table class="table table-sm">
+		<thead>
+			<tr>
+				<th scope="col">Work</th>
+				<th scope="col">Used for, by</th>
+				<th scope="col">License</th>
+			</tr>
+		</thead>
+		<tbody>
+			<dtml-in credit_rows mapping>
+				<tr>
+					<td><dtml-var c_name html_quote></td>
+					<td><dtml-var c_what html_quote></td>
+					<td><dtml-var c_license html_quote></td>
+				</tr>
+			</dtml-in>
+		</tbody>
+	</table>
+	<details class="mb-4">
+		<summary>Third-party notices (full MIT notice of the BIP-173 reference code)</summary>
+		<pre class="mt-2 p-3 border"><dtml-var notices_text html_quote></pre>
+	</details>
+	<h4>Special thanks</h4>
+	<ul>
+		<dtml-in thanks_rows mapping>
+			<li>
+				<strong><dtml-var t_name html_quote></strong>,
+				<dtml-var t_for html_quote>
+			</li>
+		</dtml-in>
+	</ul>
+</main>
+
+<dtml-var manage_page_footer>

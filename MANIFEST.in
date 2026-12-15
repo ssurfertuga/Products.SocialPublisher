@@ -1,0 +1,2 @@
+include CHANGES.md DESIGN.md
+recursive-include tests *.py *.csv *.txt
