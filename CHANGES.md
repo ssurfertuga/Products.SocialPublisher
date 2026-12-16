@@ -1,5 +1,12 @@
 # Changes
 
+## 1.0.0 (2026-12)
+
+First final version.
+
+- Works with Products.ZInSync, which compares and copies objects between Zope servers: the settings and the list of accounts are copied. Keys, connections, dry run, the public address,
+  log, accounting, drafts and media stay on each server, and an account that is new there starts switched off.
+
 ## 1.0.0rc4 (2026-12)
 
 First public release.

@@ -702,3 +702,9 @@ that is interrupted by a restart (it then fails and can be retried).
 - **Published pages** take no values from their address; the pages for form handlers are built by private `_show_` methods.
 - **Downloads** connect to the addresses that were checked (`lib.media.open_public`), so a second DNS answer has no effect.
 - **Tokens** are renewed under a lock per account, within one process.
+
+## 27. Copying between servers (2026-12-16)
+
+A handler for Products.ZInSync (`zinsync.py`, entry point `zinsync.types`; imported only by ZInSync). Nothing that lets an object post is ever read for a copy: `_secrets` and `_tokens`
+stay out of it. Accounts travel without `enabled`, and the destination keeps its own switch, unless the platform of the account changed. Changing an object needs *Manage accounts*,
+as in the ZMI: whoever changes an account's settings decides where its keys are sent.

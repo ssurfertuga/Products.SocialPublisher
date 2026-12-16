@@ -10,7 +10,7 @@ the object's methods, for example when an article is published.
 - Any number of accounts, several per platform; each website can have its own object. Other packages can add platforms.
 - A new object starts in **dry run**: everything is checked and prepared, nothing is posted until you switch dry run off.
 
-This is a **release candidate**. It depends on the platforms: X, Meta and LinkedIn change their rules, prices and interfaces, sometimes at
+**It depends on the platforms:** X, Meta and LinkedIn change their rules, prices and interfaces, sometimes at
 short notice, and posting to them can stop working until this product is updated. You need your own developer app for X, LinkedIn, Facebook and
 Instagram; Nostr, Bluesky and Telegram need none.
 
@@ -33,7 +33,7 @@ eggs =
 	Products.SocialPublisher[nostr,images]
 
 [versions]
-Products.SocialPublisher = 1.0.0rc4
+Products.SocialPublisher = 1.0.0
 websockets = 17.4
 ```
 
@@ -462,6 +462,10 @@ sends nothing.
   site, switch `dry_run` on before exporting, so the copy cannot post.
 - **Copying** the object, or a folder that contains it: the copy keeps the settings but **no keys and no connections**, starts in dry run, and
   posts that were waiting are cancelled in it. Enter the keys again. Moving (cut and paste) keeps everything and needs *Manage accounts*.
+- **Between servers** with [Products.ZInSync](https://github.com/ssurfertuga/Products.ZInSync) (1.0.0 or newer): the settings and the list of accounts are compared and copied. Keys,
+  connections, `dry_run`, `public_address`, log, accounting, drafts and media stay on each server. A new copy is in dry run; a new account, or one whose platform changed, is switched
+  off until you enter its keys and enable it. An account deleted at the source disappears at the destination too, but its keys stay stored there so that the copy can be undone: to
+  remove them for good, delete the account in the *Accounts* tab of that server first.
 - **Upgrading:** install the new version and restart. Objects are brought up to date the first time they are
   used; no migration step.
 - **Uninstalling:** first delete every Social Publisher object, then remove the product from buildout and

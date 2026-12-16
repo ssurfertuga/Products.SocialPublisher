@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "Products.SocialPublisher"
-version = "1.0.0rc4"
-description = "Zope product: post from a website to Nostr, X, Bluesky, Telegram, LinkedIn, Facebook Pages and Instagram"
+version = "1.0.0"
+description = "Zope product: post from a website to Nostr, X, Bluesky, Telegram, LinkedIn, Facebook Pages and Instagram, by hand in the ZMI or from your own scripts. With a queue, a log, dry run, limits and an overview of costs; keys are kept apart from the settings."
 readme = "README.md"
 requires-python = ">=3.12"
 license = "ZPL-2.1"
@@ -17,7 +17,7 @@ dependencies = [
 	"Zope>=6.0",
 ]
 classifiers = [
-	"Development Status :: 4 - Beta",
+	"Development Status :: 5 - Production/Stable",
 	"Environment :: Web Environment",
 	"Framework :: Zope",
 	"Framework :: Zope :: 6",
@@ -38,6 +38,9 @@ coincurve = [
 images = [
 	"Pillow>=12",
 ]
+
+[project.entry-points."zinsync.types"]
+social-publisher = "Products.SocialPublisher.zinsync:SocialPublisherHandler"
 
 [project.urls]
 Homepage = "https://github.com/ssurfertuga/Products.SocialPublisher"

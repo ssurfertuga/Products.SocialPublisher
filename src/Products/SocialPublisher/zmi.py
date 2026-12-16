@@ -610,6 +610,7 @@ class ZMIMixin:
 			"settings": settings,
 		})
 		self._set_secrets(account_id, {})
+		self._forget_tokens(account_id)          # left when an earlier account was removed by a copy from another server
 		return self._show_accounts(REQUEST, message=f"Account {account_id} added. Enter its settings below.", account=account_id)
 
 	@security.protected(permissions.MANAGE_ACCOUNTS)
